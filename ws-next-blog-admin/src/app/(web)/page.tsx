@@ -25,7 +25,7 @@ export default async function HomePage({
         "SELECT COUNT(*) AS total FROM codes WHERE status = 1",
       ),
       db.execute<RowDataPacket[]>(
-        `SELECT id, image, title, language
+        `SELECT id, title, language
          FROM codes WHERE status = 1 ORDER BY id DESC LIMIT ${PER_PAGE} OFFSET ${skip}`,
       ),
     ]);
@@ -49,7 +49,6 @@ export default async function HomePage({
       categories={Array.from(catMap.values())}
       codes={codes.map((c) => ({
         id: c.id as number,
-        image: c.image ? (c.image as Buffer).toString("utf-8") : null,
         title: c.title as string,
         language: c.language as string,
       }))}

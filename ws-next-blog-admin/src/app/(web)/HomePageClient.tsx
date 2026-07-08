@@ -18,19 +18,11 @@ interface Category {
 interface CodeItem {
   id: number;
   title: string;
-  image: string | null;
   language: string;
 }
 
-/* ─── Helpers ──────────────────────────────────────────────────────────── */
-const imgSrc = (img: string | null) => {
-  if (!img) return null;
-  return img.startsWith("data:") ? img : `data:image/jpeg;base64,${img}`;
-};
-
 /* ─── Card ──────────────────────────────────────────────────────────── */
 function CodeCard({ code }: Readonly<{ code: CodeItem }>) {
-  const src = imgSrc(code.image);
   return (
     <div
       style={{
@@ -43,27 +35,15 @@ function CodeCard({ code }: Readonly<{ code: CodeItem }>) {
         height: "100%",
       }}
     >
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt={code.title}
-          style={{ width: "100%", height: 180, objectFit: "cover" }}
-        />
-      ) : (
-        <div
-          style={{
-            width: "100%",
-            height: 180,
-            background: "#0f3460",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <span style={{ color: "#555", fontSize: 13 }}>No image</span>
-        </div>
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/api/image/${code.id}`}
+        alt={code.title}
+        style={{ width: "100%", height: 180, objectFit: "cover" }}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).style.display = "none";
+        }}
+      />
       <div
         style={{
           padding: "14px 16px",
@@ -86,6 +66,7 @@ function CodeCard({ code }: Readonly<{ code: CodeItem }>) {
         </p>
         <Link
           href={`/viewcode/${code.id}`}
+          prefetch={false}
           style={{
             display: "inline-block",
             background: "#e94560",
@@ -465,14 +446,8 @@ export default function HomePageClient({
       const data = await res.json();
       setFilteredCodes(
         (data.data ?? []).map(
-          (c: {
-            id: number;
-            image: string | null;
-            title: string;
-            language: string;
-          }) => ({
+          (c: { id: number; title: string; language: string }) => ({
             id: c.id,
-            image: c.image,
             title: c.title,
             language: c.language,
           }),

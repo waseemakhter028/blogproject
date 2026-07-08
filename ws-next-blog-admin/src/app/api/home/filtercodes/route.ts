@@ -17,17 +17,14 @@ export async function POST(req: NextRequest) {
 
     const placeholders = subcatIds.map(() => "?").join(", ");
     const [codes] = await db.execute<RowDataPacket[]>(
-      `SELECT id, sub_category_id AS subCategoryId, image, title,
+      `SELECT id, sub_category_id AS subCategoryId, title,
               language, status, created_at AS createdAt, updated_at AS updatedAt
        FROM codes WHERE status = 1 AND sub_category_id IN (${placeholders}) ORDER BY id DESC`,
       subcatIds,
     );
 
     return NextResponse.json({
-      data: codes.map((c) => ({
-        ...c,
-        image: (c.image as Buffer).toString("utf-8"),
-      })),
+      data: codes.map((c) => ({ ...c })),
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Internal server error";
