@@ -36,23 +36,36 @@ export async function GET(
   }
 
   // Decode: accept DataURL (data:image/...;base64,...) or raw base64
+  let mimeType = "image/jpeg";
   let inputBuffer: Buffer;
   if (raw.startsWith("data:")) {
+    const semi = raw.indexOf(";");
     const comma = raw.indexOf(",");
+    mimeType = raw.substring(5, semi) || "image/jpeg";
     inputBuffer = Buffer.from(raw.substring(comma + 1), "base64");
   } else {
     inputBuffer = Buffer.from(raw, "base64");
   }
 
-  const outBuffer = await sharp(inputBuffer)
-    .resize({ width: 800, withoutEnlargement: true })
-    .jpeg({ quality: 80 })
-    .toBuffer();
+  // Try sharp compression; fall back to raw bytes if the native binary
+  // is unavailable in the deployment environment.
+  let outBuffer: Buffer;
+  let contentType: string;
+  try {
+    outBuffer = await sharp(inputBuffer)
+      .resize({ width: 800, withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    contentType = "image/jpeg";
+  } catch {
+    outBuffer = inputBuffer;
+    contentType = mimeType;
+  }
 
-  return new NextResponse(outBuffer, {
+  return new NextResponse(new Uint8Array(outBuffer), {
     status: 200,
     headers: {
-      "Content-Type": "image/jpeg",
+      "Content-Type": contentType,
       "Content-Length": String(outBuffer.byteLength),
       "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
       ETag: etag,

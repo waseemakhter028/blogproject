@@ -71,6 +71,9 @@ function SortTh({
   width?: number;
 }>) {
   const active = sortBy === col;
+  let SortIcon = IconSelector;
+  if (active && sortDir === "asc") SortIcon = IconChevronUp;
+  else if (active) SortIcon = IconChevronDown;
   return (
     <Table.Th
       w={width}
@@ -79,15 +82,7 @@ function SortTh({
     >
       <Group gap={4} wrap="nowrap">
         {label}
-        {active ? (
-          sortDir === "asc" ? (
-            <IconChevronUp size={12} />
-          ) : (
-            <IconChevronDown size={12} />
-          )
-        ) : (
-          <IconSelector size={12} style={{ opacity: 0.4 }} />
-        )}
+        <SortIcon size={12} style={active ? undefined : { opacity: 0.4 }} />
       </Group>
     </Table.Th>
   );

@@ -36,9 +36,9 @@ type FormValues = z.infer<typeof schema>;
 
 export default function CategoryEditPage({
   params,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
-}) {
+}>) {
   const { id } = use(params);
   const router = useRouter();
   const [loading, setLoading] = useState(false);
