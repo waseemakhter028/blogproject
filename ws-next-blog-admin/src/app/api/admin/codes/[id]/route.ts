@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { RowDataPacket, ResultSetHeader } from "mysql2";
 import db from "@/lib/db";
+import { compressImage } from "@/lib/imageUtils";
 
 const codeUpdateSchema = z.object({
   subCategoryId: z.coerce
@@ -111,6 +112,7 @@ export async function PUT(
   }
 
   if (image) {
+    const compressedBase64 = await compressImage(image);
     await db.execute<ResultSetHeader>(
       "UPDATE codes SET sub_category_id = ?, title = ?, description = ?, language = ?, status = ?, image = ?, updated_at = NOW() WHERE id = ?",
       [
@@ -119,7 +121,7 @@ export async function PUT(
         description,
         language,
         status,
-        Buffer.from(image, "utf-8"),
+        Buffer.from(compressedBase64, "utf-8"),
         numId,
       ],
     );

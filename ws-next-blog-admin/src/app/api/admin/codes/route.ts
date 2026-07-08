@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { RowDataPacket, ResultSetHeader } from "mysql2";
 import db from "@/lib/db";
+import { compressImage } from "@/lib/imageUtils";
 
 const codeSchema = z.object({
   subCategoryId: z.coerce
@@ -153,6 +154,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const compressedBase64 = await compressImage(image);
+
   const [result] = await db.execute<ResultSetHeader>(
     "INSERT INTO codes (sub_category_id, title, description, language, status, image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())",
     [
@@ -161,7 +164,7 @@ export async function POST(req: NextRequest) {
       description,
       language,
       status,
-      Buffer.from(image, "utf-8"),
+      Buffer.from(compressedBase64, "utf-8"),
     ],
   );
   const [[code]] = await db.execute<RowDataPacket[]>(
