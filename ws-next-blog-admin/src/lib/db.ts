@@ -4,9 +4,8 @@ const globalForDb = globalThis as unknown as { db?: mysql.Pool };
 
 function buildPool(): mysql.Pool {
   const raw = process.env.DATABASE_URL!;
-  // mysql2 does not recognise ?ssl-mode=REQUIRED or ?sslaccept=strict; strip them and enable SSL properly
+  // mysql2 does not recognise ?ssl-mode=REQUIRED or ?sslaccept=strict; strip them, TiDB Cloud always requires TLS anyway
   const u = new URL(raw);
-  const needsSsl = u.searchParams.has("ssl-mode") || u.searchParams.has("sslaccept");
   u.searchParams.delete("ssl-mode");
   u.searchParams.delete("sslaccept");
   return mysql.createPool({
@@ -16,7 +15,7 @@ function buildPool(): mysql.Pool {
     queueLimit: 0,
     enableKeepAlive: true,
     keepAliveInitialDelay: 0,
-    ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+    ssl: { rejectUnauthorized: false },
   });
 }
 
