@@ -139,11 +139,25 @@ export default function CodeListPage() {
         ...(debouncedSearch && { search: debouncedSearch }),
       });
       const res = await fetch(`/api/admin/codes?${params}`);
-      const json = await res.json();
       if (res.ok) {
+        const json = await res.json();
         setData(json.data ?? []);
         setTotal(json.total ?? 0);
+      } else {
+        notifications.show({
+          color: "red",
+          icon: <IconAlertCircle size={16} />,
+          title: "Error",
+          message: "Failed to load codes. Please try again.",
+        });
       }
+    } catch {
+      notifications.show({
+        color: "red",
+        icon: <IconAlertCircle size={16} />,
+        title: "Error",
+        message: "Failed to load codes. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -172,13 +186,32 @@ export default function CodeListPage() {
 
   const toggleStatus = async (id: number) => {
     setTogglingId(id);
-    const res = await fetch(`/api/admin/codes/${id}`, { method: "PATCH" });
-    const json = await res.json();
-    setTogglingId(null);
-    if (res.ok) {
-      setData((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, status: json.data.status } : c)),
-      );
+    try {
+      const res = await fetch(`/api/admin/codes/${id}`, { method: "PATCH" });
+      if (res.ok) {
+        const json = await res.json();
+        setData((prev) =>
+          prev.map((c) =>
+            c.id === id ? { ...c, status: json.data.status } : c,
+          ),
+        );
+      } else {
+        notifications.show({
+          color: "red",
+          icon: <IconAlertCircle size={16} />,
+          title: "Error",
+          message: "Failed to update status.",
+        });
+      }
+    } catch {
+      notifications.show({
+        color: "red",
+        icon: <IconAlertCircle size={16} />,
+        title: "Error",
+        message: "Failed to update status.",
+      });
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -190,29 +223,40 @@ export default function CodeListPage() {
   const handleDelete = async () => {
     if (!deleteId) return;
     setDeleting(true);
-    const res = await fetch(`/api/admin/codes/${deleteId}`, {
-      method: "DELETE",
-    });
-    const json = await res.json();
-    setDeleting(false);
-    close();
+    try {
+      const res = await fetch(`/api/admin/codes/${deleteId}`, {
+        method: "DELETE",
+      });
+      const json = res.ok ? await res.json() : null;
+      close();
 
-    if (!res.ok) {
+      if (!res.ok) {
+        notifications.show({
+          color: "red",
+          icon: <IconAlertCircle size={16} />,
+          title: "Error",
+          message: json?.msg ?? "Failed to delete code.",
+        });
+        return;
+      }
+
+      notifications.show({
+        color: "green",
+        icon: <IconCheck size={16} />,
+        message: "Code deleted successfully.",
+      });
+      fetchData();
+    } catch {
+      close();
       notifications.show({
         color: "red",
         icon: <IconAlertCircle size={16} />,
         title: "Error",
-        message: json.msg ?? "Failed to delete code.",
+        message: "Failed to delete code.",
       });
-      return;
+    } finally {
+      setDeleting(false);
     }
-
-    notifications.show({
-      color: "green",
-      icon: <IconCheck size={16} />,
-      message: "Code deleted successfully.",
-    });
-    fetchData();
   };
 
   const totalPages = Math.ceil(total / limit);
