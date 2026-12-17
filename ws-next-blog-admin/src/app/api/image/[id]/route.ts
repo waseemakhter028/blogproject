@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2";
-import sharp from "sharp";
 import db from "@/lib/db";
 
 // GET /api/image/[id]
@@ -52,6 +51,7 @@ export async function GET(
   let outBuffer: Buffer;
   let contentType: string;
   try {
+    const sharp = (await import("sharp")).default;
     outBuffer = await sharp(inputBuffer)
       .resize({ width: 800, withoutEnlargement: true })
       .jpeg({ quality: 80 })
